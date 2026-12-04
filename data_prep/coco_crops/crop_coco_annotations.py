@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 from PIL import Image
+from tqdm import tqdm
+from datetime import datetime
 
 SOURCE = "traptagger"
 
@@ -69,6 +71,7 @@ def safe_folder_name(name):
 
 
 def main(json_path, image_root, output_root):
+    start_time = datetime.now()
     json_path = Path(json_path)
     image_root = Path(image_root)
     output_root = Path(output_root)
@@ -91,7 +94,12 @@ def main(json_path, image_root, output_root):
     missing_image_count = 0
     csv_rows = []
 
-    for annotation in coco["annotations"]:
+    # for annotation in coco["annotations"]:
+    for annotation in tqdm(
+        coco["annotations"],
+        desc="Creating crops",
+        unit="crop"
+    ):
         image_id = annotation["image_id"]
         if image_id not in image_map:
             missing_image_count += 1
@@ -109,7 +117,7 @@ def main(json_path, image_root, output_root):
             species = "background"
 
         #re-map species names for consistency
-        species = REMAPPED_CLASSES.get(species.lower(), species)
+        species = REMAPPED_CLASSES.get(species.lower(), species.lower())
         
         json_image_key = get_match_key(image_info["file_name"])
         if json_image_key not in local_image_map:
@@ -158,6 +166,12 @@ def main(json_path, image_root, output_root):
     print(f"Skipped (missing/unmatched image): {missing_image_count}")
     print(f"Manifest written to: {csv_path}")
     print(f"Output folder: {output_root}")
+
+    end_time = datetime.now()
+    elapsed = end_time - start_time
+    
+    print(f"\nFinished at: {end_time:%Y-%m-%d %H:%M:%S}")
+    print(f"Total runtime: {elapsed}")
 
 
 if __name__ == "__main__":
